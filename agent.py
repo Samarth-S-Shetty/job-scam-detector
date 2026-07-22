@@ -85,7 +85,11 @@ def summary_node(state:StateAgent):
     
 def email_parser_node(state:StateAgent):
     print("[PARSER] Extracting company info from email...")
-    
+
+    if not state.get("email_content", "").strip():
+        print("[PARSER] No email content — using company field directly")
+        return {"company": state["company"]}
+
     response = llm.invoke([
         SystemMessage(content="""You are an email parser. Extract the following from the job email:
         1. Company name
@@ -97,14 +101,15 @@ def email_parser_node(state:StateAgent):
         EMAIL_FLAGS: <any suspicious elements or 'none'>"""),
         HumanMessage(content=f"Parse this email:\n{state['email_content']}")
     ])
-    
-    # extract company name from response
+
     lines = response.content.split('\n')
-    company = state["company"]  # fallback
+    company = state["company"]
     for line in lines:
         if line.startswith("COMPANY:"):
-            company = line.replace("COMPANY:", "").strip()
-    
+            extracted = line.replace("COMPANY:", "").strip()
+            if extracted and extracted.lower() != "<company name>":
+                company = extracted
+
     print(f"[PARSER] Extracted company: {company}")
     return {"company": company}
 
