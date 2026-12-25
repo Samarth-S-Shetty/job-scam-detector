@@ -1,85 +1,91 @@
-# 🔍 ScamCheck — AI Job Scam Detector
+# ScamCheck
 
-An AI agent that analyzes companies and job emails to detect scams. Paste a company name or job email → agent searches the web, extracts red flags, scores scam risk 0-100, and gives a final recommendation.
+Check whether a job offer is real. Paste the message you received, or enter a company name. ScamCheck marks the suspicious parts, researches the company on the web, scores the risk from 0 to 100, and says what to do next.
 
-## Live Trace
-[View LangSmith Trace](https://smith.langchain.com/o/d8bd81ce-ad69-462f-8b67-2bed8101abb4/projects/p/758b3952-8d46-423f-8413-18376701072d?runview=traces&peek=20260524T101045Z019e5977-376c-72a0-b561-a563131fef8e&peeked_trace=20260524T101045739957Z019e5977-376c-72a0-b561-a563131fef8e)
+**Live demo:** [job-scam-detector-j48h.onrender.com](https://job-scam-detector-j48h.onrender.com)
 
-## How It Works
+![ScamCheck showing the job message form](screenshots/landing.png)
 
-```
-User Input (company name or job email)
-        ↓
-Email Parser Node — extracts company name from email
-        ↓
-Search Node — 3 Tavily searches (reddit, glassdoor, scam reports)
-        ↓
-Analysis Node — LLM extracts red flags from search results
-        ↓
-Scoring Node — LLM scores scam risk 0-100
-        ↓
-Summary Node — LLM writes final report + recommendation
-        ↓
-FastAPI → HTML/CSS Frontend
-```
-## Live Demo
-🌐 [https://job-scam-detector-j48h.onrender.com](https://job-scam-detector-j48h.onrender.com)
+## How it works
 
-## Screenshot
-![ScamCheck UI](screenshots/landing.png)
-## Scam Score
-- **0-30** ✅ Looks Legitimate
-- **31-60** ⚠️ Proceed with Caution
-- **61-100** 🚨 Likely Scam
+A LangGraph pipeline runs three steps:
 
-## Tech Stack
+1. **Read the message.** Fixed rules look for payment demands, personal email senders, lookalike domains, shortened links and similar signs. If you didn't give a company name, the LLM finds it in the message.
+2. **Research.** Three or four Tavily searches run at the same time: the company's website, scam reports, employee reviews, and the sender's domain.
+3. **Assess.** One LLM call weighs the evidence and returns red flags, good signs, a score, a summary and next steps.
 
-| Layer | Tech |
+Some safeguards:
+
+- If a rule finds a serious sign, such as a payment demand, the result is never "low risk", whatever the LLM says.
+- Quotes and source numbers from the LLM are checked, and invented ones are dropped.
+- Prompts are sized to fit Groq's free limit of 8,000 tokens per minute. Heavy use can still hit it, and the app then asks people to try again in a minute.
+
+| Score | Result |
 |---|---|
-| Agent Framework | LangGraph |
-| LLM | Groq (llama-3.3-70b) |
-| Web Search | Tavily API |
-| Backend | FastAPI |
-| Frontend | HTML / CSS / JS |
-| Observability | LangSmith |
+| 0-30 | No strong signs of a scam |
+| 31-60 | Be careful |
+| 61-100 | Likely a scam |
 
-## How to Run
+## Run it
+
+You need Python 3.12 or later, a [Groq](https://console.groq.com) key and a [Tavily](https://tavily.com) key.
 
 ```bash
 git clone https://github.com/Samarth-S-Shetty/job-scam-detector
 cd job-scam-detector
-
 uv venv
-.venv\Scripts\activate
-
-pip install langgraph langchain-groq tavily-python fastapi uvicorn python-dotenv
-```
-
-Add your keys to `.env`:
-```
-GROQ_API_KEY=your_key
-TAVILY_API_KEY=your_key
-LANGSMITH_API_KEY=your_key
-LANGSMITH_TRACING=true
-LANGSMITH_PROJECT=job-scam-detector
-```
-
-```bash
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+uv pip install -r requirements.txt
+copy .env.example .env          # macOS/Linux: cp. Then add your keys.
 uvicorn main:api --reload
 ```
 
-Open `http://localhost:8000`
+Open http://localhost:8000.
 
-## Example
+From the command line:
 
-**Input:** `QuantumLoopAI`
+```bash
+python -m scamcheck "Acme Corp"
+python -m scamcheck -f message.txt --json
+```
 
-**Output:**
-- Scam Score: 15/100
-- Verdict: ✅ Looks Legitimate
-- Red flags: None significant found
-- Summary: UK-based healthtech startup with Series A funding. Legitimate company.
+## API
+
+Both endpoints take `{"company": "...", "email_content": "..."}`. At least one is required.
+
+- `POST /analyze` returns the full report as JSON.
+- `POST /analyze/stream` sends one JSON line as each step finishes, then the report. The web page uses this one.
+- `GET /health` is for uptime checks.
+
+Interactive docs are at `/docs`.
+
+## Code
+
+| File | Purpose |
+|---|---|
+| `scamcheck/pipeline.py` | The LangGraph steps and the final report |
+| `scamcheck/signals.py` | Rule-based warning signs |
+| `scamcheck/search.py` | Web research |
+| `scamcheck/llm.py` | Prompts and LLM calls |
+| `scamcheck/api.py` | HTTP API |
+| `scamcheck/config.py` | Model, limits and timeouts |
+| `static/` | The web page: plain HTML, CSS and JS |
+
+## Develop
+
+```bash
+uv pip install -r requirements-dev.txt
+pytest
+ruff check .
+ruff format .
+```
+
+The tests don't call Groq or Tavily.
+
+## Tracing and privacy
+
+Pasted messages go to Groq, and the company name and sender's domain go to Tavily. If you turn on LangSmith tracing, traces include the pasted messages too, so consider leaving it off for a public deployment. [View LangSmith Trace](https://smith.langchain.com/o/d8bd81ce-ad69-462f-8b67-2bed8101abb4/projects/p/758b3952-8d46-423f-8413-18376701072d?runview=traces&peek=20260524T101045Z019e5977-376c-72a0-b561-a563131fef8e&peeked_trace=20260524T101045739957Z019e5977-376c-72a0-b561-a563131fef8e) (from an earlier version).
 
 ## Disclaimer
 
-ScamCheck aggregates publicly available information for informational purposes only. Scores are AI-generated and may be inaccurate. Always conduct your own research before making employment decisions.
+ScamCheck uses AI and public web pages, and it can be wrong. Do your own research before you make a decision about a job.

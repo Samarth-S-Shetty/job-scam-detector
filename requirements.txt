@@ -1,8 +1,8 @@
-langgraph
-langchain-groq
-tavily-python
-langsmith
-python-dotenv
-fastapi
-uvicorn
-langchain-core
+fastapi~=0.136
+langchain-groq~=1.1
+langgraph~=1.2
+langsmith~=0.8
+pydantic~=2.13
+python-dotenv~=1.2
+tavily-python~=0.7
+uvicorn~=0.47
