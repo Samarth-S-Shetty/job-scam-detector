@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from main import api
-from scamcheck import pipeline
+from scamcheck import pipeline, ratelimit
 from scamcheck.errors import BusyError
 from scamcheck.models import Report, Source
 
@@ -13,6 +13,12 @@ REPORT = Report(
     company="Acme", scam_score=5, verdict="low", summary="Fine", next_steps=[], red_flags=[],
     good_signs=[], sources=[Source(id=1, title="t", url="https://a.com", snippet="s")], notes=[],
 )  # fmt: skip
+
+
+@pytest.fixture(autouse=True)
+def limiter(monkeypatch):
+    """Give each test its own counts."""
+    monkeypatch.setattr(ratelimit, "LIMITER", ratelimit.RateLimiter(2, 100))
 
 
 def events(response):
@@ -66,3 +72,17 @@ def test_stream_hides_unexpected_errors(monkeypatch):
     response = client.post("/analyze/stream", json={"company": "Acme"})
     assert events(response)[-1]["type"] == "error"
     assert "secret" not in response.text
+
+
+def test_rate_limit_covers_both_endpoints(monkeypatch):
+    monkeypatch.setattr(pipeline, "run", lambda *_: REPORT)
+    monkeypatch.setattr(pipeline, "stream", lambda *_: iter([("assess", {"report": REPORT})]))
+    body = {"company": "Acme"}
+    client.post("/analyze", json={})  # Invalid requests don't count.
+    assert client.post("/analyze", json=body).status_code == 200
+    assert client.post("/analyze/stream", json=body).status_code == 200
+    for path in ("/analyze", "/analyze/stream"):
+        response = client.post(path, json=body)
+        assert response.status_code == 429
+        assert "Try again in 24 hours" in response.json()["detail"]
+        assert int(response.headers["retry-after"]) > 0

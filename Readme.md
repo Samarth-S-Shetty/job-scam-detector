@@ -59,6 +59,12 @@ Both endpoints take `{"company": "...", "email_content": "..."}`. At least one i
 
 Interactive docs are at `/docs`.
 
+### Rate limits
+
+Each visitor gets 5 checks in 24 hours, and the whole site gets 30. After that, both `POST` endpoints return `429` with a `Retry-After` header. Change the limits with `CHECKS_PER_VISITOR` and `CHECKS_PER_SITE`.
+
+The site limit protects your Tavily credits: a check uses 3 or 4, and the free plan has 1,000 a month. Counts are kept in memory, so they reset when the server restarts.
+
 ## Code
 
 | File | Purpose |
@@ -68,6 +74,7 @@ Interactive docs are at `/docs`.
 | `scamcheck/search.py` | Web research |
 | `scamcheck/llm.py` | Prompts and LLM calls |
 | `scamcheck/api.py` | HTTP API |
+| `scamcheck/ratelimit.py` | Daily limits per visitor and for the site |
 | `scamcheck/config.py` | Model, limits and timeouts |
 | `static/` | The web page: plain HTML, CSS and JS |
 

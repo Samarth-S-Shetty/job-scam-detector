@@ -52,6 +52,7 @@ async function check(company, message) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ company, email_content: message }),
   });
+  if (response.status === 429) throw new Error((await response.json()).detail);
   if (!response.ok) throw new Error("The server couldn't run this check. Try again in a minute.");
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

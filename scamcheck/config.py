@@ -23,3 +23,8 @@ EXTRACT_OUTPUT_TOKENS = 400
 SEARCH_TIMEOUT_SECONDS = 20
 RESULTS_PER_SEARCH = 4
 LLM_TIMEOUT_SECONDS = 45
+
+# Checks allowed in any 24 hours. Each check uses 3 or 4 Tavily credits, and
+# Tavily's free plan has 1,000 a month.
+CHECKS_PER_VISITOR = int(os.getenv("CHECKS_PER_VISITOR", "5"))
+CHECKS_PER_SITE = int(os.getenv("CHECKS_PER_SITE", "30"))
