@@ -87,8 +87,9 @@ function showError(text) {
 function renderReport(report, message) {
   $("subject").textContent = report.company || "Company not named";
   $("verdict").textContent = VERDICTS[report.verdict];
-  $("marker").style.left = `${report.scam_score}%`;
-  $("score").textContent = `Scam risk: ${report.scam_score} out of 100`;
+  $("report").dataset.verdict = report.verdict;
+  $("score-number").textContent = report.scam_score;
+  $("fill").style.width = "0";
   $("summary").textContent = report.summary;
 
   const sources = new Map(report.sources.map((source) => [source.id, source]));
@@ -101,11 +102,11 @@ function renderReport(report, message) {
     return li;
   };
   $("findings").replaceChildren(
-    ...section("What to do next", "ol", report.next_steps.map((step) => el("li", {}, step))),
-    ...section("Red flags", "ul", report.red_flags.map(finding), "None found."),
-    ...section("Good signs", "ul", report.good_signs.map(finding)),
+    ...section("What to do next", "ol.steps", report.next_steps.map((step) => el("li", {}, step))),
+    ...section("Red flags", "ul.flags", report.red_flags.map(finding), "None found."),
+    ...section("Good signs", "ul.goods", report.good_signs.map(finding)),
     ...section("About this check", "ul", report.notes.map((note) => el("li", {}, note))),
-    ...section("Web sources", "ol", report.sources.map((s) => el("li", { value: s.id }, link(s.url, s.title)))),
+    ...sourceList(report.sources),
   );
 
   $("marked").hidden = !message;
@@ -114,11 +115,21 @@ function renderReport(report, message) {
   $("report").hidden = false;
   $("report").focus({ preventScroll: true });
   $("report").scrollIntoView();
+  $("fill").getBoundingClientRect(); // Commit the zero width so the bar animates from it.
+  $("fill").style.width = `${report.scam_score}%`;
 }
 
-function section(title, listTag, items, empty) {
+function sourceList(sources) {
+  if (!sources.length) return [];
+  const items = sources.map((s) => el("li", { value: s.id }, link(s.url, s.title)));
+  return [el("details", {}, el("summary", {}, `See all ${sources.length} web sources`), el("ol", {}, ...items))];
+}
+
+/** `list` is a tag with an optional class, such as "ul.flags". */
+function section(title, list, items, empty) {
   if (!items.length && !empty) return [];
-  const body = items.length ? el(listTag, {}, ...items) : el("p", {}, empty);
+  const [tag, className = ""] = list.split(".");
+  const body = items.length ? el(tag, { className }, ...items) : el("p", {}, empty);
   return [el("section", {}, el("h3", {}, title), body)];
 }
 

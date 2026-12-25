@@ -3,28 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1b30">
 <title>ScamCheck: is this job offer real?</title>
 <meta name="description" content="Paste a job message or company name to check it for signs of a scam.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%23173b57'/><path d='M6 19h20v7H6z' fill='%23ffe14d'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800;900&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <main>
-  <p class="brand">ScamCheck</p>
+  <p class="brand">Scam<span>Check</span></p>
   <header>
     <div>
     <h1>Is this job offer real?</h1>
     <p class="lede">Paste the message you received. ScamCheck marks the suspicious parts, looks up the company, and tells you what to do next.</p>
     </div>
     <figure class="example">
-      <blockquote id="example-text">From: HR Team &lt;<mark>hr.hp@gmail.com</mark>&gt;
+      <div class="sheet">
+      <blockquote class="letter" id="example-text">From: HR Team &lt;<mark>hr.ex@gmail.com</mark>&gt;
 
-Congratulations! You have been <mark>hired without an interview</mark> as a remote data clerk at Halden &amp; Pryce Logistics, $45 an hour.
+Congratulations! You have been <mark>hired without an interview</mark> as a remote data clerk at Example Corp, $45 an hour.
 
 <mark>Pay the $90 training fee</mark> today to hold your place, then message our manager on <mark>Telegram</mark>.</blockquote>
+      <p class="result">This is likely a scam</p>
+      </div>
       <figcaption>
         <span>A made-up scam message, marked up by ScamCheck.</span>
         <button id="try-example" class="secondary" type="button">Check this example</button>
@@ -33,6 +37,7 @@ Congratulations! You have been <mark>hired without an interview</mark> as a remo
   </header>
 
   <form id="form" novalidate>
+    <h2>Check yours</h2>
     <label for="message">Job message or posting</label>
     <p class="hint" id="message-hint">Include the sender's address and any links. Leave this empty to check only a company.</p>
     <textarea id="message" rows="9" maxlength="20000" aria-describedby="message-hint"></textarea>
@@ -56,17 +61,21 @@ Congratulations! You have been <mark>hired without an interview</mark> as a remo
 
   <article id="report" tabindex="-1" aria-labelledby="verdict" hidden>
     <section class="verdict">
-      <p id="subject"></p>
-      <h2 id="verdict"></h2>
-      <div class="scale" aria-hidden="true"><span id="marker"></span></div>
-      <p id="score"></p>
+      <div class="verdict-head">
+        <div>
+          <p id="subject"></p>
+          <h2 id="verdict"></h2>
+        </div>
+        <p id="score"><b id="score-number"></b> Scam risk out of 100</p>
+      </div>
+      <div class="scale" aria-hidden="true"><span id="fill"></span></div>
       <p id="summary"></p>
     </section>
     <div class="columns">
       <div id="findings"></div>
       <aside id="marked" hidden>
         <h3>Your message, marked up</h3>
-        <div id="marked-text"></div>
+        <div class="letter" id="marked-text"></div>
       </aside>
     </div>
   </article>
